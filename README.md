@@ -1,112 +1,102 @@
-# react-native-liquid-tabbar
+<h1 align="center">react-native-liquid-tabbar</h1>
 
-An iOS 26–style floating tab bar for React Native, with a draggable liquid glass lens and a fallback for Android and older iOS.
+<p align="center">
+  A floating iOS 26–style tab bar for React Native.<br />
+  Drag across it and a liquid glass lens follows your finger, stretching and wobbling between tabs.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-lightgrey" alt="iOS and Android" />
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" />
+</p>
 
 <table align="center">
   <tr>
     <th>With the "+" button</th>
-    <th>Without it (default)</th>
+    <th>Without it</th>
   </tr>
   <tr>
-    <td><img src="docs/demo-with-action.gif" width="300" alt="Tab bar with the round + button beside it" /></td>
-    <td><img src="docs/demo-without-action.gif" width="300" alt="Tab bar spanning the full width, no + button" /></td>
+    <td><img src="docs/demo-with-action.gif" width="300" alt="Tab bar with a round + button beside it" /></td>
+    <td><img src="docs/demo-without-action.gif" width="300" alt="Tab bar spanning the full width" /></td>
   </tr>
 </table>
 
-- A row of buttons with your own icons, labels, `onPress`, badges.
-- A draggable glass lens that stretches and wobbles as it moves between tabs.
-- An optional round action button (the "+" button) beside the bar, with a custom icon.
-- Works standalone or as a drop-in `tabBar` for `@react-navigation/bottom-tabs`.
+## Why
 
-## Installation
+- **Real liquid glass** on iOS 26, with a clean solid fallback on Android and older iOS.
+- **Drag to switch**: the lens tracks your finger and snaps to the nearest tab.
+- **Your buttons**: any icon, label, `onPress`, or badge.
+- **Optional "+" button** beside the bar, with your own icon.
+- **Standalone or React Navigation**: use it on its own, or drop it in as a `tabBar`.
 
-```sh
-npm install react-native-liquid-tabbar
-```
-
-Peer dependencies (install them if your app doesn't already have them):
+## Install
 
 ```sh
-npm install @callstack/liquid-glass react-native-gesture-handler react-native-reanimated react-native-worklets react-native-safe-area-context
+npm install react-native-liquid-tabbar \
+  @callstack/liquid-glass react-native-gesture-handler react-native-reanimated \
+  react-native-worklets react-native-safe-area-context
 ```
 
-Add `react-native-worklets/plugin` to your Babel config, wrap your app in `GestureHandlerRootView` and `SafeAreaProvider`, then run `pod install`.
+Then:
 
-## Usage
+1. Add `'react-native-worklets/plugin'` to the `plugins` in `babel.config.js`.
+2. Wrap your app in `GestureHandlerRootView` and `SafeAreaProvider`.
+3. Run `cd ios && pod install`.
 
-### Standalone
+## Quick start
 
 ```tsx
-import { LiquidTabBar, useLiquidTabBarInset } from 'react-native-liquid-tabbar';
+import { LiquidTabBar } from 'react-native-liquid-tabbar';
 
-function Screen() {
+const tabs = [
+  { key: 'home', label: 'Home', icon: ({ color, size }) => <HouseIcon color={color} size={size} /> },
+  { key: 'search', label: 'Search', icon: ({ color, size }) => <SearchIcon color={color} size={size} /> },
+  { key: 'chats', label: 'Chats', icon: ({ color, size }) => <ChatIcon color={color} size={size} />, badge: true },
+];
+
+export function Screen() {
   const [index, setIndex] = useState(0);
-  const bottomInset = useLiquidTabBarInset(); // pad scroll content by this
 
   return (
     <View style={{ flex: 1 }}>
-      {/* content */}
-      <LiquidTabBar
-        activeIndex={index}
-        onIndexChange={setIndex}
-        items={[
-          {
-            key: 'home',
-            label: 'Home',
-            icon: ({ color, size, focused }) => (
-              <HouseIcon color={color} size={size} weight={focused ? 'fill' : 'regular'} />
-            ),
-          },
-          { key: 'chats', label: 'Chats', icon: <ChatIcon />, badge: 3 },
-          { key: 'scan', label: 'Scan', icon: <ScanIcon />, onPress: openScanner },
-        ]}
-        actionButton={{
-          icon: ({ color, size }) => <PlusIcon color={color} size={size} weight="bold" />,
-          onPress: () => navigation.navigate('Create'),
-          accessibilityLabel: 'Create',
-        }}
-      />
+      {/* your screen */}
+      <LiquidTabBar items={tabs} activeIndex={index} onIndexChange={setIndex} />
     </View>
   );
 }
 ```
 
-Leave out `activeIndex` to let the bar track focus itself (`defaultIndex` sets the starting tab).
-
-### The "+" button is optional
-
-By default the bar is just the row of buttons, spanning the width. Pass `actionButton` to add the round button beside it; its `icon` is yours too (leave it out for a plain "+").
-
-**Without `actionButton`**: the row of buttons only.
-
-<p align="center">
-  <img src="docs/bar-without-action.gif" width="480" alt="Close-up: tab bar without the + button" />
-</p>
+The bar floats over your content. Pad scrollable content with `useLiquidTabBarInset()` so its last item isn't hidden behind the bar:
 
 ```tsx
-<LiquidTabBar items={items} activeIndex={index} onIndexChange={setIndex} />
+const inset = useLiquidTabBarInset();
+<ScrollView contentContainerStyle={{ paddingBottom: inset }} />
 ```
 
-**With `actionButton`**: the round button sits beside the bar (`position: 'left'` puts it on the other side).
+## The "+" button
 
-<p align="center">
-  <img src="docs/bar-with-action.gif" width="480" alt="Close-up: tab bar with the + button" />
-</p>
+The button is off by default. Pass `actionButton` to add it.
 
 ```tsx
 <LiquidTabBar
-  items={items}
+  items={tabs}
   activeIndex={index}
   onIndexChange={setIndex}
   actionButton={{
-    icon: ({ color, size }) => <PlusIcon color={color} size={size} weight="bold" />,
-    onPress: openCreate,
-    accessibilityLabel: 'Create activity',
+    icon: ({ color, size }) => <PlusIcon color={color} size={size} />, // optional, defaults to "+"
+    onPress: openComposer,
+    accessibilityLabel: 'Create',
   }}
 />
 ```
 
-### With React Navigation
+| Without `actionButton` | With `actionButton` |
+| :---: | :---: |
+| <img src="docs/bar-without-action.gif" width="400" alt="Bar without the + button" /> | <img src="docs/bar-with-action.gif" width="400" alt="Bar with the + button" /> |
+
+Set `position: 'left'` to put it on the other side.
+
+## React Navigation
 
 ```tsx
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -116,12 +106,7 @@ const Tab = createBottomTabNavigator();
 
 <Tab.Navigator
   screenOptions={{ headerShown: false }}
-  tabBar={(props) => (
-    <LiquidBottomTabBar
-      {...props}
-      actionButton={{ onPress: () => props.navigation.navigate('Create') }}
-    />
-  )}
+  tabBar={(props) => <LiquidBottomTabBar {...props} />}
 >
   <Tab.Screen
     name="Home"
@@ -131,56 +116,49 @@ const Tab = createBottomTabNavigator();
 </Tab.Navigator>;
 ```
 
-It reads `tabBarIcon`, `tabBarLabel` / `title`, `tabBarBadge`, `tabBarAccessibilityLabel` and `tabBarButtonTestID` from each screen, and emits `tabPress` / `tabLongPress` like the default tab bar.
+It reads `tabBarIcon`, `tabBarLabel` / `title` and `tabBarBadge` from each screen, and fires `tabPress` / `tabLongPress` like the default tab bar. The other `LiquidTabBar` props, such as `actionButton` and `colors`, work here too.
 
 ## API
 
-### `LiquidTabBar` props
+<details>
+<summary><b><code>LiquidTabBar</code> props</b></summary>
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
-| `items` | `LiquidTabBarItem[]` | — | The buttons, left to right. |
-| `activeIndex` | `number` | — | Controlled focused index. |
-| `defaultIndex` | `number` | `0` | Starting index when uncontrolled. |
-| `onIndexChange` | `(index, item) => void` | — | Focus changed by a tap or a drag. |
-| `actionButton` | `LiquidTabBarActionButton` | — | Round button beside the bar. |
+| `items` | `LiquidTabBarItem[]` | required | The buttons, left to right. |
+| `activeIndex` | `number` | | Selected tab. Leave it out and the bar tracks the selection itself. |
+| `defaultIndex` | `number` | `0` | Starting tab when `activeIndex` isn't set. |
+| `onIndexChange` | `(index, item) => void` | | The selection changed, by a tap or a drag. |
+| `actionButton` | `LiquidTabBarActionButton` | | Adds the round button. |
 | `showLabels` | `'focused' \| 'always' \| 'never'` | `'focused'` | When labels show. |
 | `draggable` | `boolean` | `true` | Drag the lens across tabs. |
-| `colorScheme` | `'light' \| 'dark'` | system | Glass and default colors. |
-| `colors` | `Partial<LiquidTabBarColors>` | ComeCrew palette | Override any color (see below). |
-| `barHeight` | `number` | `ms(56)` | The action button matches it. |
-| `iconSize` | `number` | `ms(26)` | Passed to icon render functions. |
-| `maxWidth` | `number` | `480` | Widest the bar + button may grow. |
-| `bottomInset` | `number` | safe area, min `ms(12)` | Space below the bar. |
-| `style` / `barStyle` / `labelStyle` | styles | — | |
+| `colorScheme` | `'light' \| 'dark'` | system | |
+| `colors` | `Partial<LiquidTabBarColors>` | orange theme | Override any color. |
+| `barHeight` | `number` | ~56 | Scales with screen width. The "+" button matches it. |
+| `iconSize` | `number` | ~26 | Passed to your icon functions. |
+| `maxWidth` | `number` | `480` | Widest the bar may grow. |
+| `bottomInset` | `number` | safe area | Space below the bar. |
+| `style`, `barStyle`, `labelStyle` | styles | | |
 
-Sizes use the same moderate scale as `react-native-size-matters`' `ms()` (base width 350pt), so the bar matches ComeCrew on every screen size.
+</details>
 
-Default colors (`LIGHT_COLORS` / `DARK_COLORS` are exported):
-
-| Key | Light | Dark |
-| --- | --- | --- |
-| `active` (focused tab, "+" icon) | `#FF5A36` | `#FF6B4A` |
-| `inactive` | `#5F5E5E` | `#C8C6C5` |
-| `background` (fallback fill) | `#FFFFFF` | `#1F2120` |
-| `badge` | `#FF5A36` | `#FF6B4A` |
-| `badgeBorder` | `#FFFFFF` | `#1F2120` |
-
-Labels use the system bold font. ComeCrew uses Inter-Bold; pass `labelStyle={{ fontFamily: 'Inter-Bold' }}` to match it (the example app does).
-
-### `LiquidTabBarItem`
+<details>
+<summary><b><code>LiquidTabBarItem</code></b></summary>
 
 | Field | Type | |
 | --- | --- | --- |
-| `key` | `string` | Unique key. |
+| `key` | `string` | Unique. |
 | `icon` | `ReactNode \| ({ focused, color, size }) => ReactNode` | |
 | `label` | `string` | |
-| `onPress` | `() => void` | Runs on every tap, focused or not, and when a drag ends on it. |
+| `onPress` | `() => void` | Runs on every tap, and when a drag ends on this tab. |
 | `onLongPress` | `() => void` | |
-| `badge` | `boolean \| number \| string` | `true` shows a dot; otherwise a pill. |
+| `badge` | `boolean \| number \| string` | `true` shows a dot; a number or text shows a pill. |
 | `accessibilityLabel`, `testID` | `string` | |
 
-### `LiquidTabBarActionButton`
+</details>
+
+<details>
+<summary><b><code>LiquidTabBarActionButton</code></b></summary>
 
 | Field | Type | |
 | --- | --- | --- |
@@ -189,25 +167,37 @@ Labels use the system bold font. ComeCrew uses Inter-Bold; pass `labelStyle={{ f
 | `position` | `'left' \| 'right'` | Defaults to `'right'`. |
 | `onLongPress`, `accessibilityLabel`, `testID`, `style` | | |
 
-### `useLiquidTabBarInset({ barHeight?, bottomInset? })`
+</details>
 
-The height screens should leave at the bottom so content clears the floating bar.
+<details>
+<summary><b>Colors</b></summary>
+
+`LIGHT_COLORS` and `DARK_COLORS` are exported. Override any key with `colors`.
+
+| Key | Light | Dark |
+| --- | --- | --- |
+| `active`: selected tab, "+" icon | `#FF5A36` | `#FF6B4A` |
+| `inactive` | `#5F5E5E` | `#C8C6C5` |
+| `background`: fallback fill without glass | `#FFFFFF` | `#1F2120` |
+| `badge` | `#FF5A36` | `#FF6B4A` |
+
+Labels use the system bold font. Pass `labelStyle={{ fontFamily: 'YourFont-Bold' }}` to use your own font.
+
+</details>
 
 ## Example app
 
-`example/` has the demo shown above: ComeCrew's five tabs with Phosphor icons, the unread dot on Chats, Inter fonts and the "+" button, over a Discover-style feed of activity photos so you can see the glass blur and refract real content. The "+ button" switch in the header adds or removes `actionButton` live.
+The demo above lives in [`example/`](example). It shows a photo feed behind the bar, so you can see the glass at work, and a switch to turn the "+" button on and off.
 
 ```sh
 yarn
 cd example/ios && pod install && cd ../..
-yarn example ios
+yarn example ios     # or: yarn example android
 ```
 
 ## Contributing
 
-- [Development workflow](CONTRIBUTING.md#development-workflow)
-- [Sending a pull request](CONTRIBUTING.md#sending-a-pull-request)
-- [Code of conduct](CODE_OF_CONDUCT.md)
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
