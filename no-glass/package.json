@@ -1,0 +1,4 @@
+{
+  "main": "../lib/module/no-glass.js",
+  "types": "../lib/typescript/src/no-glass.d.ts"
+}

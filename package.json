@@ -10,11 +10,17 @@
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
+    "./no-glass": {
+      "react-native-liquid-tabbar-source": "./src/no-glass.tsx",
+      "types": "./lib/typescript/src/no-glass.d.ts",
+      "default": "./lib/module/no-glass.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "src",
     "lib",
+    "no-glass",
     "android",
     "ios",
     "cpp",
@@ -103,10 +109,10 @@
     "@callstack/liquid-glass": ">=0.8.0",
     "@react-navigation/bottom-tabs": ">=7.0.0",
     "react": "*",
-    "react-native": "*",
-    "react-native-gesture-handler": ">=3.0.0",
-    "react-native-reanimated": ">=4.0.0",
-    "react-native-safe-area-context": ">=5.0.0",
+    "react-native": ">=0.76.0",
+    "react-native-gesture-handler": ">=2.20.0",
+    "react-native-reanimated": ">=3.16.0",
+    "react-native-safe-area-context": ">=4.0.0",
     "react-native-worklets": ">=0.5.0"
   },
   "workspaces": [
@@ -201,7 +207,13 @@
     "version": "0.64.0"
   },
   "peerDependenciesMeta": {
+    "@callstack/liquid-glass": {
+      "optional": true
+    },
     "@react-navigation/bottom-tabs": {
+      "optional": true
+    },
+    "react-native-worklets": {
       "optional": true
     }
   }

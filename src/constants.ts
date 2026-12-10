@@ -56,7 +56,9 @@ export const LIGHT_COLORS: LiquidTabBarColors = {
   ...shared,
   active: '#FF5A36',
   inactive: '#5F5E5E',
-  background: '#FFFFFF',
+  // See-through, so the page shows behind the bar even without glass.
+  background: 'rgba(255, 255, 255, 0.85)',
+  border: 'rgba(0, 0, 0, 0.08)',
   badge: '#FF5A36',
   badgeBorder: '#FFFFFF',
 };
@@ -65,7 +67,8 @@ export const DARK_COLORS: LiquidTabBarColors = {
   ...shared,
   active: '#FF6B4A',
   inactive: '#C8C6C5',
-  background: '#1F2120',
+  background: 'rgba(31, 33, 32, 0.85)',
+  border: 'rgba(255, 255, 255, 0.12)',
   badge: '#FF6B4A',
   badgeBorder: '#1F2120',
 };

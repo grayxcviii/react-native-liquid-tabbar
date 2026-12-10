@@ -1,17 +1,11 @@
-export { LiquidTabBar } from './components/LiquidTabBar';
-export {
-  LiquidBottomTabBar,
-  type LiquidBottomTabBarProps,
-} from './components/LiquidBottomTabBar';
-export { useLiquidTabBarInset } from './useLiquidTabBarInset';
-export { DARK_COLORS, LIGHT_COLORS } from './constants';
-export type {
-  LiquidTabBarActionButton,
-  LiquidTabBarActionButtonIconProps,
-  LiquidTabBarColors,
-  LiquidTabBarIcon,
-  LiquidTabBarIconProps,
-  LiquidTabBarItem,
-  LiquidTabBarLabelMode,
-  LiquidTabBarProps,
-} from './types';
+/**
+ * Main entry, with liquid glass. Needs `@callstack/liquid-glass` and React
+ * Native 0.80+. On 0.76–0.79, import from `react-native-liquid-tabbar/no-glass`.
+ */
+import * as LiquidGlass from '@callstack/liquid-glass';
+
+import { registerLiquidGlass } from './optional';
+
+registerLiquidGlass(LiquidGlass);
+
+export * from './core';

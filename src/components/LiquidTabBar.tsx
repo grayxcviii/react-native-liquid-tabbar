@@ -14,12 +14,9 @@ import {
   View,
   type StyleProp,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native';
-import {
-  isLiquidGlassSupported,
-  LiquidGlassView,
-} from '@callstack/liquid-glass';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   interpolate,
@@ -27,10 +24,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  runOnJS,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import {
   ACTION_GAP,
@@ -62,12 +59,9 @@ import type {
   LiquidTabBarLabelMode,
   LiquidTabBarProps,
 } from '../types';
-
-/**
- * Real glass breaks under an animated opacity, so it hides by shrinking away;
- * the hand-drawn fallback can shrink a little and fade instead.
- */
-const LENS_HIDDEN_SCALE = isLiquidGlassSupported ? 0 : 0.82;
+import { getLiquidGlass } from '../optional';
+import { isOpaqueColor } from '../isOpaqueColor';
+import { useLensPan } from '../useLensPan';
 
 type Styles = ReturnType<typeof createStyles>;
 
@@ -88,6 +82,7 @@ export function LiquidTabBar({
   style,
   barStyle,
   labelStyle,
+  fallbackBackground,
 }: LiquidTabBarProps) {
   const systemScheme = useColorScheme();
   const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light');
@@ -99,12 +94,22 @@ export function LiquidTabBar({
     [scheme, colorOverrides]
   );
   const actionSize = actionButton ? barHeight : 0;
+  // Android draws `elevation` through a see-through fill as a grey smear, so
+  // the fallback only casts a shadow there when its fill is solid.
+  const solidFallback = !fallbackBackground && isOpaqueColor(colors.background);
   const styles = useMemo(
-    () => createStyles(colors, barHeight, maxWidth, actionSize),
-    [colors, barHeight, maxWidth, actionSize]
+    () => createStyles(colors, barHeight, maxWidth, actionSize, solidFallback),
+    [colors, barHeight, maxWidth, actionSize, solidFallback]
   );
   const insets = useSafeAreaInsets();
   const tabCount = items.length;
+  const Glass = getLiquidGlass();
+  /**
+   * Real glass breaks under an animated opacity, so it hides by shrinking
+   * away; the hand-drawn fallback can shrink a little and fade instead.
+   */
+  const glassLens = !!Glass;
+  const hiddenScale = glassLens ? 0 : 0.82;
 
   const [internalIndex, setInternalIndex] = useState(defaultIndex);
   const index = activeIndex ?? internalIndex;
@@ -158,42 +163,45 @@ export function LiquidTabBar({
     });
   }, [index, lensX, lensFrom, lensTarget, lensShown, dragging]);
 
-  const pan = usePanGesture({
-    enabled: draggable && tabCount > 1,
-    activeOffsetX: [-DRAG_OFFSET, DRAG_OFFSET],
-    onActivate: () => {
-      'worklet';
-      dragging.value = true;
-      cancelAnimation(lensX);
-      lensShown.value = withTiming(1, { duration: LENS_SHOW_MS });
-    },
-    onUpdate: (event) => {
-      'worklet';
-      if (!tabWidth.value) {
-        return;
-      }
-      const position = (event.x - BAR_PADDING) / tabWidth.value - 0.5;
-      lensX.value = Math.min(Math.max(position, 0), tabCount - 1);
-      dragSpeed.value = Math.min(
-        Math.abs(event.velocityX) / LENS_DRAG_SPEED,
-        1
-      );
-    },
-    onDeactivate: () => {
-      'worklet';
-      dragging.value = false;
-      dragSpeed.value = 0;
-      const target = Math.round(lensX.value);
-      lensFrom.value = lensX.value;
-      lensTarget.value = target;
-      lensX.value = withSpring(target, LENS_SPRING, (finished) => {
-        if (finished && !dragging.value) {
-          lensShown.value = withTiming(0, { duration: LENS_FADE_MS });
+  const pan = useLensPan(
+    {
+      enabled: draggable && tabCount > 1,
+      activeOffsetX: [-DRAG_OFFSET, DRAG_OFFSET],
+      onActivate: () => {
+        'worklet';
+        dragging.value = true;
+        cancelAnimation(lensX);
+        lensShown.value = withTiming(1, { duration: LENS_SHOW_MS });
+      },
+      onUpdate: (event) => {
+        'worklet';
+        if (!tabWidth.value) {
+          return;
         }
-      });
-      scheduleOnRN(selectDragged, target);
+        const position = (event.x - BAR_PADDING) / tabWidth.value - 0.5;
+        lensX.value = Math.min(Math.max(position, 0), tabCount - 1);
+        dragSpeed.value = Math.min(
+          Math.abs(event.velocityX) / LENS_DRAG_SPEED,
+          1
+        );
+      },
+      onDeactivate: () => {
+        'worklet';
+        dragging.value = false;
+        dragSpeed.value = 0;
+        const target = Math.round(lensX.value);
+        lensFrom.value = lensX.value;
+        lensTarget.value = target;
+        lensX.value = withSpring(target, LENS_SPRING, (finished) => {
+          if (finished && !dragging.value) {
+            lensShown.value = withTiming(0, { duration: LENS_FADE_MS });
+          }
+        });
+        runOnJS(selectDragged)(target);
+      },
     },
-  });
+    [draggable, tabCount, selectDragged]
+  );
 
   const lensStyle = useAnimatedStyle(() => {
     let stretch: number;
@@ -212,9 +220,9 @@ export function LiquidTabBar({
       );
     }
     stretch *= LENS_MAX_STRETCH;
-    const scale = interpolate(lensShown.value, [0, 1], [LENS_HIDDEN_SCALE, 1]);
+    const scale = interpolate(lensShown.value, [0, 1], [hiddenScale, 1]);
     return {
-      opacity: isLiquidGlassSupported ? 1 : lensShown.value,
+      opacity: glassLens ? 1 : lensShown.value,
       width: tabWidth.value + LENS_OVERFLOW_X * 2,
       transform: [
         { translateX: lensX.value * tabWidth.value },
@@ -232,6 +240,7 @@ export function LiquidTabBar({
       iconSize={iconSize}
       glassScheme={glassScheme}
       styles={styles}
+      fallbackBackground={fallbackBackground}
     />
   ) : null;
   const actionOnLeft = actionButton?.position === 'left';
@@ -259,18 +268,16 @@ export function LiquidTabBar({
         >
           {/* Regular glass, as the system tab bar: it blurs what scrolls
               under it. Clear glass refracts busy content into smears. */}
-          <LiquidGlassView
+          <Surface
             effect="regular"
-            colorScheme={glassScheme}
-            style={[
-              styles.bar,
-              !isLiquidGlassSupported && styles.fallbackFill,
-              barStyle,
-            ]}
+            glassScheme={glassScheme}
+            style={[styles.bar, barStyle]}
+            styles={styles}
+            fallbackBackground={fallbackBackground}
           />
           <Animated.View pointerEvents="none" style={[styles.lens, lensStyle]}>
-            {isLiquidGlassSupported ? (
-              <LiquidGlassView
+            {Glass ? (
+              <Glass
                 effect="clear"
                 colorScheme={glassScheme}
                 style={styles.lensGlass}
@@ -305,12 +312,67 @@ export function LiquidTabBar({
   );
 }
 
+interface SurfaceProps {
+  effect: 'regular' | 'clear';
+  glassScheme: 'light' | 'dark';
+  interactive?: boolean;
+  style: StyleProp<ViewStyle>;
+  styles: Styles;
+  fallbackBackground?: ReactNode;
+  children?: ReactNode;
+}
+
+/**
+ * Liquid glass where the system has it. Elsewhere a see-through fill, with
+ * the app's own `fallbackBackground` (a blur view, say) clipped inside it.
+ */
+function Surface({
+  effect,
+  glassScheme,
+  interactive,
+  style,
+  styles,
+  fallbackBackground,
+  children,
+}: SurfaceProps) {
+  const Glass = getLiquidGlass();
+  if (Glass) {
+    return (
+      <Glass
+        interactive={interactive}
+        effect={effect}
+        colorScheme={glassScheme}
+        style={style}
+      >
+        {children}
+      </Glass>
+    );
+  }
+  return (
+    <View
+      style={[
+        style,
+        fallbackBackground ? styles.fallbackClear : styles.fallbackFill,
+      ]}
+    >
+      {fallbackBackground ? (
+        // Clipped in its own layer so the outer view keeps its shadow.
+        <View pointerEvents="none" style={styles.fallbackClip}>
+          {fallbackBackground}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
 interface ActionButtonProps {
   button: LiquidTabBarActionButton;
   colors: LiquidTabBarColors;
   iconSize: number;
   glassScheme: 'light' | 'dark';
   styles: Styles;
+  fallbackBackground?: ReactNode;
 }
 
 function ActionButton({
@@ -319,6 +381,7 @@ function ActionButton({
   iconSize,
   glassScheme,
   styles,
+  fallbackBackground,
 }: ActionButtonProps) {
   const { icon } = button;
   let content: ReactNode;
@@ -331,15 +394,13 @@ function ActionButton({
   }
 
   return (
-    <LiquidGlassView
+    <Surface
       interactive
       effect="regular"
-      colorScheme={glassScheme}
-      style={[
-        styles.actionButton,
-        !isLiquidGlassSupported && styles.fallbackFill,
-        button.style,
-      ]}
+      glassScheme={glassScheme}
+      style={[styles.actionButton, button.style]}
+      styles={styles}
+      fallbackBackground={fallbackBackground}
     >
       <Pressable
         onPress={button.onPress}
@@ -351,7 +412,7 @@ function ActionButton({
       >
         {content}
       </Pressable>
-    </LiquidGlassView>
+    </Surface>
   );
 }
 
@@ -463,7 +524,8 @@ function createStyles(
   colors: LiquidTabBarColors,
   barHeight: number,
   maxWidth: number,
-  actionSize: number
+  actionSize: number,
+  solidFallback: boolean
 ) {
   // The bar and the action button float alike over the page, glass or not.
   const floating = {
@@ -497,7 +559,25 @@ function createStyles(
     },
     fallbackFill: {
       backgroundColor: colors.background,
-      elevation: 6,
+      borderWidth: 1,
+      borderColor: colors.border,
+      elevation: solidFallback ? 6 : 0,
+    },
+    fallbackClear: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: colors.border,
+      elevation: 0,
+    },
+    fallbackClip: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      // Clamps to a pill on the bar and a circle on the action button.
+      borderRadius: 999,
+      overflow: 'hidden',
     },
     tabs: {
       ...StyleSheet.absoluteFill,

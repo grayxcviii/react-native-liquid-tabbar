@@ -48,8 +48,16 @@ export interface LiquidTabBarColors {
   active: string;
   /** Icon of unfocused tabs. */
   inactive: string;
-  /** Bar and action button fill where liquid glass is unavailable. */
+  /**
+   * Bar and action button fill where liquid glass is unavailable (Android,
+   * iOS before 26, or no `@callstack/liquid-glass`). See-through by default.
+   */
   background: string;
+  /**
+   * Outline of the fallback bar and action button, so they keep their shape
+   * over content of the same color. Not drawn on liquid glass.
+   */
+  border: string;
   badge: string;
   badgeText: string;
   /** Ring around the badge, so it reads on top of the icon. */
@@ -91,4 +99,11 @@ export interface LiquidTabBarProps {
   style?: StyleProp<ViewStyle>;
   barStyle?: StyleProp<ViewStyle>;
   labelStyle?: StyleProp<TextStyle>;
+  /**
+   * Drawn behind the bar and the action button where liquid glass is
+   * unavailable, clipped to their shape. Pass a blur view for frosted glass,
+   * e.g. `<BlurView style={StyleSheet.absoluteFill} />`. Replaces the
+   * `colors.background` fill.
+   */
+  fallbackBackground?: ReactNode;
 }
