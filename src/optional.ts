@@ -2,15 +2,12 @@ import type { ComponentType, ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import * as GestureHandler from 'react-native-gesture-handler';
 
+import { liquidGlassModule } from './loadLiquidGlass';
+
 /**
- * Liquid glass is registered by the main entry (`index.tsx`), which imports
- * `@callstack/liquid-glass`. The `no-glass` entry skips that import, so apps
- * on React Native 0.76–0.79 never have to install it.
- *
- * The package isn't loaded with a `require` in try/catch: older Metro (0.81,
- * shipped with React Native 0.76) drops a missing optional module from the
- * dependency map without renumbering it, so every later `require` in the
- * file loads the wrong module.
+ * Liquid glass is used automatically when the app has
+ * `@callstack/liquid-glass` installed and the system can draw it (iOS 26+).
+ * Otherwise the bar draws its see-through fallback.
  */
 
 interface LiquidGlassViewProps {
@@ -21,18 +18,24 @@ interface LiquidGlassViewProps {
   children?: ReactNode;
 }
 
-export interface LiquidGlassModule {
+interface LiquidGlassModule {
   isLiquidGlassSupported: boolean;
   LiquidGlassView: ComponentType<LiquidGlassViewProps>;
 }
 
-let glass: LiquidGlassModule | undefined;
-
-export function registerLiquidGlass(module: LiquidGlassModule) {
-  glass = module;
+function isLiquidGlassModule(value: unknown): value is LiquidGlassModule {
+  const candidate = value as Partial<LiquidGlassModule> | undefined;
+  return (
+    typeof candidate?.isLiquidGlassSupported === 'boolean' &&
+    candidate.LiquidGlassView != null
+  );
 }
 
-/** The glass view, only when the system can draw it (iOS 26+). */
+const glass = isLiquidGlassModule(liquidGlassModule)
+  ? liquidGlassModule
+  : undefined;
+
+/** The glass view, only when it's installed and the system can draw it. */
 export function getLiquidGlass():
   ComponentType<LiquidGlassViewProps> | undefined {
   return glass?.isLiquidGlassSupported ? glass.LiquidGlassView : undefined;

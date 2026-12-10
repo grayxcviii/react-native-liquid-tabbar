@@ -4,9 +4,6 @@
     "paths": {
       "react-native-liquid-tabbar": [
         "./src/index"
-      ],
-      "react-native-liquid-tabbar/no-glass": [
-        "./src/no-glass"
       ]
     },
     "allowUnreachableCode": false,

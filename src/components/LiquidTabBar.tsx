@@ -49,7 +49,7 @@ import {
   LENS_SIDE_GLOW,
   LENS_SPRING,
   LIGHT_COLORS,
-  MIN_BOTTOM,
+  defaultBottomGap,
   ms,
 } from '../constants';
 import type {
@@ -60,7 +60,6 @@ import type {
   LiquidTabBarProps,
 } from '../types';
 import { getLiquidGlass } from '../optional';
-import { isOpaqueColor } from '../isOpaqueColor';
 import { useLensPan } from '../useLensPan';
 
 type Styles = ReturnType<typeof createStyles>;
@@ -94,12 +93,9 @@ export function LiquidTabBar({
     [scheme, colorOverrides]
   );
   const actionSize = actionButton ? barHeight : 0;
-  // Android draws `elevation` through a see-through fill as a grey smear, so
-  // the fallback only casts a shadow there when its fill is solid.
-  const solidFallback = !fallbackBackground && isOpaqueColor(colors.background);
   const styles = useMemo(
-    () => createStyles(colors, barHeight, maxWidth, actionSize, solidFallback),
-    [colors, barHeight, maxWidth, actionSize, solidFallback]
+    () => createStyles(colors, barHeight, maxWidth, actionSize),
+    [colors, barHeight, maxWidth, actionSize]
   );
   const insets = useSafeAreaInsets();
   const tabCount = items.length;
@@ -251,7 +247,7 @@ export function LiquidTabBar({
       style={[
         styles.container,
         {
-          paddingBottom: bottomInset ?? Math.max(insets.bottom, MIN_BOTTOM),
+          paddingBottom: bottomInset ?? defaultBottomGap(insets.bottom),
         },
         style,
       ]}
@@ -524,8 +520,7 @@ function createStyles(
   colors: LiquidTabBarColors,
   barHeight: number,
   maxWidth: number,
-  actionSize: number,
-  solidFallback: boolean
+  actionSize: number
 ) {
   // The bar and the action button float alike over the page, glass or not.
   const floating = {
@@ -535,6 +530,13 @@ function createStyles(
     shadowOffset: { width: 0, height: ms(6) },
   };
   const innerHeight = barHeight - ms(12);
+  /**
+   * The fallback has no shadow: its thin border gives it its shape. This
+   * also keeps Android's `elevation` from smearing grey through the
+   * see-through fill. (`shadowOpacity` overrides the `floating` shadow the
+   * glass bar keeps.)
+   */
+  const fallbackShadow = { shadowOpacity: 0, elevation: 0 };
   return StyleSheet.create({
     container: {
       position: 'absolute',
@@ -561,13 +563,13 @@ function createStyles(
       backgroundColor: colors.background,
       borderWidth: 1,
       borderColor: colors.border,
-      elevation: solidFallback ? 6 : 0,
+      ...fallbackShadow,
     },
     fallbackClear: {
       backgroundColor: 'transparent',
       borderWidth: 1,
       borderColor: colors.border,
-      elevation: 0,
+      ...fallbackShadow,
     },
     fallbackClip: {
       position: 'absolute',

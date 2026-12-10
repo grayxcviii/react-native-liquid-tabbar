@@ -4,28 +4,6 @@ import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 
-import { isOpaqueColor } from '../isOpaqueColor';
-
-describe('isOpaqueColor', () => {
-  it.each([
-    ['#fff', true],
-    ['#FFFFFF', true],
-    ['#ffff', true],
-    ['#ffffffff', true],
-    ['white', true],
-    ['rgb(255, 255, 255)', true],
-    ['rgba(255, 255, 255, 1)', true],
-    ['transparent', false],
-    ['#fff8', false],
-    ['#ffffff80', false],
-    ['rgba(255, 255, 255, 0.75)', false],
-    ['rgb(0 0 0 / 50%)', false],
-    ['hsla(0, 0%, 100%, 0.4)', false],
-  ])('%s → %s', (color, opaque) => {
-    expect(isOpaqueColor(color)).toBe(opaque);
-  });
-});
-
 const items = [
   { key: 'a', label: 'A', icon: <Text>a</Text> },
   { key: 'b', label: 'B', icon: <Text>b</Text> },
@@ -98,24 +76,55 @@ describe('Gesture Handler 2 (no hook API)', () => {
   });
 });
 
-describe('no-glass entry', () => {
-  it('never loads @callstack/liquid-glass', () => {
-    let loaded = false;
-    let entry: Record<string, unknown> | undefined;
+describe('liquid glass auto-detection', () => {
+  /** Loads the library in isolation with a stand-in for liquid-glass. */
+  async function renderWith(liquidGlass: () => unknown) {
+    const react = require('react');
+    const reactNative = require('react-native');
+    const reanimated = require('react-native-reanimated');
+    const safeArea = require('react-native-safe-area-context');
+    let Bar: typeof import('../index').LiquidTabBar | undefined;
+    let Root: React.ComponentType<{ children: ReactElement }> | undefined;
+    // Earlier tests leave the setup's liquid-glass mock in the shared
+    // registry, which isolateModules would reuse over this test's doMock.
+    jest.resetModules();
     jest.isolateModules(() => {
-      jest.doMock('@callstack/liquid-glass', () => {
-        loaded = true;
-        return {};
-      });
-      entry = require('../no-glass');
+      jest.doMock('react', () => react);
+      jest.doMock('react-native', () => reactNative);
+      jest.doMock('react-native-reanimated', () => reanimated);
+      jest.doMock('react-native-safe-area-context', () => safeArea);
+      jest.doMock('@callstack/liquid-glass', liquidGlass);
+      Bar = require('../index').LiquidTabBar;
+      Root = require('react-native-gesture-handler').GestureHandlerRootView;
     });
-    expect(loaded).toBe(false);
-    expect(Object.keys(entry!)).toEqual(
-      expect.arrayContaining([
-        'LiquidTabBar',
-        'LiquidBottomTabBar',
-        'useLiquidTabBarInset',
-      ])
+    const B = Bar!;
+    const R = Root!;
+    await render(
+      <R>
+        <B items={items} actionButton={{ onPress: () => {} }} />
+      </R>
     );
+  }
+
+  it('uses the glass view when liquid-glass is installed and supported', async () => {
+    await renderWith(() => {
+      const { View: GlassView } = require('react-native');
+      return {
+        isLiquidGlassSupported: true,
+        LiquidGlassView: (props: object) => (
+          <GlassView testID="glass" {...props} />
+        ),
+      };
+    });
+    // Bar, lens and "+" button.
+    expect(screen.getAllByTestId('glass')).toHaveLength(3);
+  });
+
+  it('falls back when liquid-glass is not installed', async () => {
+    await renderWith(() => {
+      throw new Error("Cannot find module '@callstack/liquid-glass'");
+    });
+    expect(screen.queryByTestId('glass')).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
   });
 });

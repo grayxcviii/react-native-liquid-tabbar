@@ -1,4 +1,4 @@
-import { Dimensions } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
 
 import type { LiquidTabBarColors } from './types';
 
@@ -15,6 +15,18 @@ export const DEFAULT_BAR_HEIGHT = ms(56);
 export const DEFAULT_ICON_SIZE = ms(26);
 export const DEFAULT_MAX_WIDTH = 480;
 export const MIN_BOTTOM = ms(12);
+/**
+ * Android's gesture-navigation inset is only ~16dp with the handle drawn
+ * inside it, so a bar sitting on the inset touches the handle. iOS's 34pt
+ * inset already leaves room above the home indicator.
+ */
+const ANDROID_GAP = ms(10);
+
+/** Space below the bar: the safe-area inset, plus a gap on Android. */
+export function defaultBottomGap(safeAreaBottom: number) {
+  const extra = Platform.OS === 'android' ? ANDROID_GAP : 0;
+  return Math.max(safeAreaBottom + extra, MIN_BOTTOM);
+}
 
 export const ACTION_GAP = ms(10);
 export const BAR_PADDING = ms(6);
@@ -47,7 +59,7 @@ export const DRAG_OFFSET = 6;
 const shared = {
   badgeText: '#FFFFFF',
   shadow: '#000000',
-  lensBorder: 'rgba(255, 255, 255, 0.85)',
+  lensBorder: 'rgba(255, 255, 255, 0.95)',
   lensGlow: 'rgba(255, 255, 255, 0.3)',
   lensShadow: 'rgba(0, 0, 0, 0.3)',
 };
@@ -57,7 +69,7 @@ export const LIGHT_COLORS: LiquidTabBarColors = {
   active: '#FF5A36',
   inactive: '#5F5E5E',
   // See-through, so the page shows behind the bar even without glass.
-  background: 'rgba(255, 255, 255, 0.85)',
+  background: 'rgba(255, 255, 255, 0.95)',
   border: 'rgba(0, 0, 0, 0.08)',
   badge: '#FF5A36',
   badgeBorder: '#FFFFFF',
@@ -67,7 +79,7 @@ export const DARK_COLORS: LiquidTabBarColors = {
   ...shared,
   active: '#FF6B4A',
   inactive: '#C8C6C5',
-  background: 'rgba(31, 33, 32, 0.85)',
+  background: 'rgba(31, 33, 32, 0.95)',
   border: 'rgba(255, 255, 255, 0.12)',
   badge: '#FF6B4A',
   badgeBorder: '#1F2120',

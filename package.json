@@ -1,7 +1,7 @@
 {
   "name": "react-native-liquid-tabbar",
   "version": "0.1.0",
-  "description": "An iOS 26–style floating tab bar for React Navigation, with a draggable liquid glass lens and a fallback for Android and older iOS.",
+  "description": "The iOS 26 Liquid Glass tab bar for React Native: a floating tab bar with a glass lens you can drag between tabs. Works on its own or with React Navigation, with a see-through fallback on Android and older iOS.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
@@ -10,17 +10,11 @@
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
-    "./no-glass": {
-      "react-native-liquid-tabbar-source": "./src/no-glass.tsx",
-      "types": "./lib/typescript/src/no-glass.d.ts",
-      "default": "./lib/module/no-glass.js"
-    },
     "./package.json": "./package.json"
   },
   "files": [
     "src",
     "lib",
-    "no-glass",
     "android",
     "ios",
     "cpp",
@@ -48,13 +42,27 @@
   },
   "keywords": [
     "react-native",
+    "react-native-component",
     "ios",
+    "ios26",
+    "ios-26",
     "android",
+    "expo",
+    "liquid-glass",
+    "liquidglass",
+    "glass",
+    "glassmorphism",
     "tab-bar",
     "tabbar",
-    "liquid-glass",
+    "bottom-tab-bar",
+    "bottom-tabs",
+    "bottom-navigation",
+    "floating-tab-bar",
+    "animated-tab-bar",
+    "navigation-bar",
     "react-navigation",
-    "bottom-tabs"
+    "reanimated",
+    "gesture-handler"
   ],
   "repository": {
     "type": "git",
