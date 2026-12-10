@@ -1,6 +1,6 @@
 {
   "name": "react-native-liquid-tabbar",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "The iOS 26 Liquid Glass tab bar for React Native: a floating tab bar with a glass lens you can drag between tabs. Works on its own or with React Navigation, with a see-through fallback on Android and older iOS.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
